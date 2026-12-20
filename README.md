@@ -3,27 +3,31 @@
 Kelas 5A, Teknologi IoT, ITS, Semester Ganjil 2026/2027. Kelompok 11.
 Pasangan 5C: kelompok 11.
 
-> Status repositori (20 Desember 2026): kerangka dan laporan sudah diunggah.
-> Kode program, data pendukung, dan berkas hasil berada di laptop yang sedang
-> tidak dapat diakses (baterai habis) dan akan diunggah setelah laptop menyala.
+> **Status repositori (20 Desember 2026):** rilis awal. Repositori ini memuat
+> dokumentasi proyek dan laporan akhir (`dok/laporan.tex`). Kode program, data
+> pendukung, berkas hasil, dan firmware sedang dikonsolidasikan dan diverifikasi
+> (termasuk pemeriksaan bebas kredensial) sebelum dipublikasikan, serta akan
+> ditambahkan pada pembaruan berikutnya.
 
 ## 1. Anggota dan pembagian kerja
-- Satria Mulyawiradija Ramadhan: [ISI]
-- Hakan Maulana Yazid Zidane: [ISI]
+- Satria Mulyawiradija Ramadhan (NRP 2042241084): [ISI]
+- Hakan Maulana Yazid Zidane (NRP 2042241008): [ISI]
 
 ## 2. Perintah tunggal
 Kompilasi laporan: unggah `dok/` ke Overleaf lalu Recompile, atau dari `dok/`:
 `latexmk -pdf laporan.tex`
 
 ## 3. Versi
-Python, pustaka, Rust, ESP-IDF v5.4.2, gnuplot, dan TeX: akan dilengkapi dari laptop. [ISI]
+Python, pustaka, Rust, ESP-IDF v5.4.2, gnuplot, dan TeX: daftar versi lengkap akan
+dicantumkan bersama kode pada pembaruan berikutnya. [ISI]
 
 ## 4. Peta berkas ke angka di laporan
 Angka laporan berasal dari berkas di folder `hasil/` (jumlah baris, baseline, kuantisasi,
-uji acuan papan, waktu inferensi). Berkas itu akan diunggah dari laptop. [ISI]
+uji acuan papan, waktu inferensi). Folder tersebut akan ditambahkan pada pembaruan
+berikutnya. [ISI]
 
 ## 5. Butir belum selesai (status: terbuka)
-- Unggah kode, data pendukung (tanpa data mentah), dan berkas `hasil/` dari laptop.
+- Penambahan kode, data pendukung (tanpa data mentah), dan berkas `hasil/` ke repositori.
 - M2: kontrak MQTT belum disepakati dengan 5C.
 - M5 sampai M8: telemetri sesuai kontrak, OTA dengan rollback, mode live, integrasi.
 - Model hanya garis dasar regresi logistik; belum ada model yang lebih tahan drift.
