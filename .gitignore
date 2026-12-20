@@ -1,0 +1,10 @@
+data/raw/
+__pycache__/
+*.pyc
+.env
+*.env
+sdkconfig
+firmware/target/
+firmware/.embuild/
+firmware/*.bin
+firmware/*.log
