@@ -1,0 +1,305 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs,tabularx,longtable,array,enumitem,url}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=3em
+\renewcommand{\figurename}{Gambar}\renewcommand{\tablename}{Tabel}
+
+\title{Laporan Penugasan Teknologi IoT\\
+  \large Kelas 5A -- Kelompok 11 -- Himpunan Data D2}
+\author{Satria Mulyawiradija Ramadhan \and Hakan Maulana Yazid Zidane}
+\date{20 Desember 2026}
+
+\begin{document}
+\maketitle
+
+\section{Ringkasan}
+Laporan ini adalah laporan kemajuan Kelas 5A pada penugasan kolaboratif
+antarkelas 5A--5C. Kelompok ini mengerjakan tugas P2: klasifikasi enam gas yang
+tahan terhadap pergeseran sensor (\emph{drift}) pada himpunan data D2, dengan
+inferensi di ESP32-S3 berfirmware Rust. Pasangan Kelas 5C adalah kelompok 11.
+
+Yang sudah berjalan: data diunduh dan diverifikasi hash-nya, himpunan uji
+dibekukan sebelum penyetelan, garis dasar regresi logistik dilatih dan diuji
+per batch, model dikuantisasi ke int8 dan dijalankan di papan dengan keluaran
+sama dengan simulasi Python. Yang belum: telemetri sesuai kontrak, OTA beserta
+rollback, dan mode live. Status per milestone ada pada Tabel~\ref{tab:status}.
+Pekerjaan yang belum dijalankan dinyatakan sebagai status terbuka.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Status milestone.}\label{tab:status}
+  \begin{tabularx}{\textwidth}{@{}llX@{}}
+    \toprule
+    Kode & Status & Catatan \\
+    \midrule
+    M1 & SELESAI & Data, hash, dan kartu data D2 \\
+    M2 & BELUM & Kontrak MQTT baru berupa usulan; belum dibekukan bersama 5C \\
+    M3 & SELESAI & Hanya garis dasar regresi logistik; model pembanding belum dicoba \\
+    M4 & SELESAI & Inferensi int8 di papan; uji acuan dan waktu inferensi \\
+    M5 & BELUM & Telemetri sesuai kontrak belum dijalankan \\
+    M6 & BELUM & OTA beserta rollback belum diuji \\
+    M7 & BELUM & Mode live belum dijalankan \\
+    M8 & BELUM & Integrasi dan pertahanan teknis \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Data dan Pembagiannya}
+Himpunan data diunduh langsung dari UCI Machine Learning Repository~\cite{uci}.
+Berkas yang diunduh, hash SHA-256, dan hasil hitungan sendiri tercatat pada
+\texttt{data/kartu\_data\_D2.md} dan \texttt{data/checksums.sha256}.
+
+\textbf{D2 -- Gas Sensor Array Drift Dataset at Different Concentrations.}
+Donatur: A.~Vergara. DOI: \texttt{10.24432/C5MK6M}. Lisensi: CC BY
+4.0~\cite{uciD2}. Artikel asal: \cite{vergara2012}; tindak lanjut kalibrasi:
+\cite{rodriguez2014}. Data berformat libsvm, terdiri atas sepuluh batch menurut
+bulan pengambilan, dengan 128 fitur per instans (16 sensor $\times$ 8 fitur)
+dan enam kelas gas.
+
+\subsection{Jumlah baris hasil hitungan sendiri}
+Skrip pembaca \texttt{src/muat.py} membaca 13910 instans. Metadata laman UCI
+menyebut 13910 instans, sehingga selisihnya 0 (Tabel~\ref{tab:baris}). Baris
+yang dibuang: 0; jumlah fitur yang hilang: 0.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Jumlah baris terbaca per batch. Sumber:
+    \texttt{hasil/jumlah\_baris\_D2.json}.}\label{tab:baris}
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    Batch & B1 & B2 & B3 & B4 & B5 & B6 & B7 & B8 & B9 & B10 \\
+    \midrule
+    Baris & 445 & 1244 & 1586 & 161 & 197 & 2300 & 3613 & 294 & 470 & 3600 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Jumlah seluruhnya 13910; hitungan sendiri sama dengan metadata UCI (selisih 0).
+Per kelas 1 sampai 6: 2565, 2926, 1641, 1936, 3009, dan 1833 instans. Kelas
+terjarang secara keseluruhan adalah kelas 3, dan di sisi uji adalah kelas 2.
+
+\subsection{Protokol pembagian data}
+Satuan pembagian adalah batch, karena batch mewakili urutan waktu dan sensor
+bergeser antar batch; membagi acak per baris akan menaruh sampel bulan yang
+sama di kedua sisi dan menyembunyikan \emph{drift}. Protokolnya
+\emph{leave-one-batch-out} arah maju. Batch 1--7 (9546 baris) dipakai untuk
+melatih dan menyetel, dan batch 8, 9, 10 (4364 baris) dibekukan sebagai
+himpunan uji akhir. Pertanyaan yang dijawab: model yang dilatih pada B1--B7
+diuji pada tiga batch berikutnya.
+
+Manifes himpunan uji tersimpan di \texttt{hasil/manifes\_uji.json} (seed
+20261217; awal SHA-256 \texttt{6853e2b4aa0e453e}) dan dicatat sebagai commit
+tersendiri sebelum commit pelatihan pertama (T-VAL-02, Tabel~\ref{tab:uji}).
+
+\section{Metode}
+\subsection{Pra-pemrosesan dan model}
+Jalur pengembangan firmware adalah Rust \texttt{std} di atas ESP-IDF
+(Jalur~B)~\cite{rustbook}, karena OTA dan jaringan memanfaatkan fasilitas
+ESP-IDF~\cite{espidfota} dan tata letak partisi A/B mengikuti dokumentasi
+resmi~\cite{espidfpart}. Pelatihan memakai scikit-learn~\cite{sklearn}:
+penskalaan standar yang dihitung \emph{hanya} dari data latih pada setiap
+lipatan, diikuti regresi logistik multikelas. Penskalaan dilakukan di dalam
+\texttt{Pipeline}; kebenarannya diuji oleh \texttt{tests/uji\_validasi.py}
+(T-VAL-03).
+
+Hiperparameter $C$ dipilih dari grid \{0,01; 0,1; 1; 10\} memakai
+\emph{leave-one-batch-out} arah maju \emph{di dalam} batch 1--7 (melatih pada B1
+sampai B$k-1$, validasi pada B$k$). Skor lingkar luar adalah skor pada B8--B10
+yang dibekukan. Nilai $C$ terpilih adalah 10.
+
+\subsection{Kuantisasi dan anggaran}
+Bobot dikuantisasi ke int8 simetris dengan satu skala per lapis, sedangkan
+aktivasi tetap f32. Parameter penskalaan dan bias disimpan sebagai f32. Anggaran
+dinyatakan sebelum ekspor (\texttt{hasil/ambang\_uji\_acuan.json}): bobot paling
+banyak 4096 byte, penyangga kerja paling banyak 1024 byte, waktu inferensi p95
+paling lama 5 ms, selisih logit papan terhadap simulasi int8 paling besar 0,001,
+dan tidak boleh ada perbedaan label. Berkas \texttt{firmware/src/model.rs}
+dibangkitkan oleh \texttt{tools/ekspor\_bobot.py} (hash model: awal
+\texttt{23097d6f10f74cbe}) dan dapat dibangkitkan ulang dengan hash yang sama.
+Modul inferensi tidak memanggil modul jaringan; pengujiannya berjalan sebagai
+biner terpisah (\texttt{src/bin/uji\_acuan.rs}).
+
+Platform telemetri: bila 5C memakai ThingsBoard, susunan topiknya sudah
+baku~\cite{thingsboard}; kontrak MQTT~\cite{mqtt5} diterapkan sebagai struktur
+muatan dan pemetaan topiknya dicatat pada lampiran. Bagian ini belum dijalankan.
+
+\section{Hasil}
+\subsection{Garis dasar regresi logistik per batch}
+Tabel~\ref{tab:baseline} melaporkan kinerja sebagai fungsi jarak batch. Jarak
+bulan dihitung dari akhir B7 (bulan ke-21) terhadap rentang bulan batch uji
+menurut Tabel~4.3 panduan. B9 memuat bulan ke-24 dan ke-30, sehingga jarak
+batchnya tidak sebanding dengan jarak waktunya.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kinerja garis dasar pada himpunan uji beku. Sumber:
+    \texttt{hasil/skor\_per\_lipatan.csv}, \texttt{hasil/metrik\_baseline.json}.
+    Satu kali jalan, tanpa sebaran.}\label{tab:baseline}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Batch uji & Jarak batch & Jarak bulan & $n$ & macro-F1 & Akurasi seimbang \\
+    \midrule
+    B8  & 1 & 1--2 & 294  & 0,8658 & 0,8577 \\
+    B9  & 2 & 3--9 & 470  & 0,6102 & 0,6659 \\
+    B10 & 3 & 15   & 3600 & 0,6103 & 0,6172 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Gambar skor per lipatan tersedia pada \texttt{dok/gbr/skor\_per\_lipatan.pdf} di
+repositori kode; nilainya sama dengan Tabel~\ref{tab:baseline}. Skor turun dari
+0,8658 pada B8 menjadi 0,6102 pada B9 dan 0,6103 pada B10 (macro-F1). Dengan
+tiga titik dan satu kali jalan, yang dapat dinyatakan hanyalah penurunan tajam
+setelah jarak satu batch; laporan ini tidak menyimpulkan laju penurunan. Nilai
+$C$ terpilih berada di tepi atas grid, dan selisih skor validasi dalam antar-$C$
+kecil (Tabel~\ref{tab:dalam}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Rerata macro-F1 validasi dalam (B1--B7) menurut $C$. Sumber:
+    \texttt{hasil/skor\_dalam\_baseline.csv}.}\label{tab:dalam}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    $C$ & Rerata macro-F1 \\
+    \midrule
+    0,01 & 0,7079 \\
+    0,1  & 0,7179 \\
+    1    & 0,7219 \\
+    10   & 0,7428 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Dampak kuantisasi dan inferensi di papan}
+Tabel~\ref{tab:kuantisasi} mengikuti format Tabel~7.2 panduan. Kolom papan hanya
+mencakup 120 vektor acuan, bukan seluruh himpunan uji, sehingga macro-F1 papan
+tidak diukur.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dampak kuantisasi. Sumber: \texttt{hasil/kuantisasi.json},
+    \texttt{hasil/uji\_papan\_mentah.log}.}\label{tab:kuantisasi}
+  \begin{tabularx}{\textwidth}{@{}lrrrX@{}}
+    \toprule
+    Besaran & Python f32 & Simulasi int8 & Papan int8 & Catatan \\
+    \midrule
+    macro-F1 B8  & 0,8658 & 0,8658 & tidak diukur & label berbeda: 0 \\
+    macro-F1 B9  & 0,6102 & 0,6144 & tidak diukur & label berbeda: 1 \\
+    macro-F1 B10 & 0,6103 & 0,6083 & tidak diukur & label berbeda: 36 \\
+    Ukuran bobot (byte) & --- & 1820 & 1820 & anggaran 4096 \\
+    Penyangga kerja (byte) & --- & 536 & 536 & anggaran 1024 \\
+    Waktu inferensi p95 ($\mu$s) & --- & --- & 196 & median 176, maks.\ 231 \\
+    Selisih logit maks. & --- & --- & 0 & beda label: 0 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Dari 4364 label uji, 37 berubah akibat kuantisasi (0, 1, dan 36 pada B8, B9, dan
+B10). Selisih macro-F1 berada pada tingkat derau dan tidak dibaca sebagai
+perbaikan. Waktu inferensi diukur dari 1000 pengulangan setelah 50 pemanasan.
+Resolusi pewaktu 1~$\mu$s. Frekuensi jam CPU saat pengukuran: 160~MHz, yaitu
+nilai bawaan ESP-IDF untuk ESP32-S3 karena \texttt{sdkconfig.defaults} tidak
+mengubahnya; nilai ini belum dibaca dari \texttt{sdkconfig} hasil build
+[PERLU VERIFIKASI].
+
+\section{Pengujian dan Bukti}
+Tabel~\ref{tab:uji} adalah bagian matriks pengujian Kelas 5A yang sudah
+berbukti. Status dihitung oleh \texttt{tools/bangkit\_nilai.py} dari berkas bukti
+pada 18 Desember 2026. Baris T-MQTT, T-OTA, T-RPL, dan T-LIV belum dijalankan.
+
+\begin{longtable}{@{}lp{4.3cm}p{5.2cm}l@{}}
+  \caption{Matriks pengujian Kelas 5A yang sudah berbukti.}\label{tab:uji}\\
+  \toprule
+  Kode & Yang diuji & Bukti & Status \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Kode & Yang diuji & Bukti & Status \\
+  \midrule
+  \endhead
+  T-DAT-01 & Hash berkas unduhan cocok pada dua pemeriksaan & \texttt{data/checksums.sha256} & LULUS \\
+  T-DAT-02 & Jumlah baris hitungan sendiri dan selisihnya terhadap metadata & \texttt{data/kartu\_data\_D2.md} & LULUS \\
+  T-DAT-03 & Distribusi kelas, termasuk kelas terjarang & \texttt{data/kartu\_data\_D2.md} & LULUS \\
+  T-VAL-01 & Tidak ada batch di kedua sisi & \texttt{hasil/manifes\_uji.json}, \texttt{tests/uji\_validasi.py} & LULUS \\
+  T-VAL-02 & Manifes di-commit sebelum commit penyetelan & riwayat commit Git & LULUS \\
+  T-VAL-03 & Penskalaan hanya dari data latih & \texttt{tests/uji\_validasi.py} & LULUS \\
+  T-VAL-04 & Hasil dapat diulang dengan seed sama & \texttt{hasil/metrik\_baseline\_jalan1.json}, \texttt{hasil/metrik\_baseline.json} & LULUS \\
+  T-MOD-01 & Garis dasar dilatih dan dibandingkan & \texttt{hasil/skor\_per\_lipatan.csv} & LULUS \\
+  T-MOD-02 & Metrik per lipatan tersimpan & \texttt{hasil/skor\_per\_lipatan.csv}, \texttt{hasil/skor\_dalam\_baseline.csv} & LULUS \\
+  T-MOD-03 & Bobot dan penyangga di bawah anggaran & \texttt{hasil/kuantisasi.json} & LULUS \\
+  T-INF-01 & Vektor acuan: selisih papan di bawah ambang & \texttt{hasil/uji\_acuan\_papan.csv} & LULUS \\
+  T-INF-02 & Kasus batas dan kelas terjarang disertakan & \texttt{hasil/vektor\_acuan.csv} & LULUS \\
+  T-INF-03 & Waktu inferensi dari $\ge 1000$ pengulangan & \texttt{hasil/waktu\_inferensi.csv} & LULUS \\
+  \bottomrule
+\end{longtable}
+
+\section{Keterbatasan dan Butir Belum Selesai}
+\begin{itemize}[leftmargin=1.5em]
+  \item Model yang dilaporkan hanya garis dasar regresi logistik; model yang
+    lebih tahan \emph{drift} belum dicoba. Skor B9 dan B10 jauh di bawah B8.
+  \item Setiap angka kinerja berasal dari satu kali jalan; tidak ada sebaran
+    antar-seed atau antar-pengulangan. Hasil dua jalan hanya membuktikan
+    keterulangan (T-VAL-04).
+  \item Nilai $C$ terpilih berada di tepi atas grid dan selisih validasi dalam
+    kecil; grid tidak diperluas setelah skor uji diketahui.
+  \item Uji papan memakai 120 vektor dari himpunan uji untuk membuktikan
+    kesetaraan Python dan papan, bukan untuk mengukur akurasi di papan.
+  \item Kontrak MQTT baru berupa usulan; telemetri sesuai kontrak, OTA dengan
+    rollback, dan mode live belum dijalankan (status terbuka).
+  \item Frekuensi jam CPU pada pengukuran waktu diasumsikan bawaan ESP-IDF
+    (160~MHz) dan belum diverifikasi dari \texttt{sdkconfig} hasil build.
+  \item Kode dan berkas bukti masih berada di laptop yang tidak dapat diakses
+    saat laporan ini ditulis; repositori GitHub baru berisi kerangka dan laporan
+    (status terbuka).
+  \item Pernyataan bertanda [PERLU VERIFIKASI]: arti dan satuan 128 fitur serta
+    pemetaan nomor kelas ke nama gas pada kartu data D2; frekuensi jam CPU.
+\end{itemize}
+
+\section{Pernyataan Integritas}
+\begin{enumerate}[leftmargin=1.5em]
+  \item Pembagian kerja yang sebenarnya: kedua anggota mengerjakan bersama
+    penyiapan data, protokol pembagian data, pelatihan garis dasar, kuantisasi,
+    uji acuan di papan, dan penyusunan laporan. Rincian pembagian per tugas akan
+    dilengkapi pada versi berikutnya.
+  \item Seluruh angka kinerja berasal dari pengujian yang tercatat, dengan
+    berkas sumber tercantum.
+  \item Pekerjaan yang belum selesai: lihat bagian Keterbatasan.
+  \item Pernyataan bertanda [PERLU VERIFIKASI]: lihat bagian Keterbatasan.
+  \item Arsip tidak memuat kredensial maupun kunci privat. Token perangkat
+    ThingsBoard dan kredensial WiFi pernah tertulis langsung di kode firmware
+    lokal selama pengembangan dan tidak pernah dipublikasikan. Rahasia itu
+    dianggap bocor; penggantiannya belum dilakukan pada saat laporan ini
+    ditulis (status terbuka), dan salinan firmware yang akan diunggah sudah
+    dibersihkan darinya.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{uci} M. Kelly, R. Longjohn, K. Nottingham, ``The UCI machine learning
+  repository,'' \url{https://archive.ics.uci.edu/}, diakses 4 Desember 2026.
+\bibitem{uciD2} A. Vergara, ``Gas sensor array drift dataset at different
+  concentrations,'' UCI Machine Learning Repository, 2013, CC BY 4.0.
+\bibitem{vergara2012} A. Vergara \emph{et al.}, ``Chemical gas sensor drift
+  compensation using classifier ensembles,'' \emph{Sensors and Actuators B:
+  Chemical}, vol.~166--167, pp.~320--329, 2012.
+\bibitem{rodriguez2014} I. Rodriguez-Lujan \emph{et al.}, ``On the calibration of
+  sensor arrays for pattern recognition using the minimal number of
+  experiments,'' \emph{Chemometrics and Intelligent Laboratory Systems},
+  vol.~130, pp.~123--134, 2014.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in
+  Python,'' \emph{J. Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{rustbook} Espressif Systems, ``The Rust on ESP Book,''
+  \url{https://docs.esp-rs.org/book/}, diakses 4 Desember 2026.
+\bibitem{espidfota} Espressif Systems, ``ESP-IDF Programming Guide: Over The Air
+  Updates (OTA), ESP32-S3,'' dokumentasi ESP-IDF versi stable, diakses 4
+  Desember 2026.
+\bibitem{espidfpart} Espressif Systems, ``ESP-IDF Programming Guide: Partition
+  Tables, ESP32-S3,'' dokumentasi ESP-IDF versi stable, diakses 4 Desember 2026.
+\bibitem{mqtt5} OASIS Open, ``MQTT Version 5.0, OASIS Standard,'' 2019,
+  \url{https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html}.
+\bibitem{thingsboard} ThingsBoard, ``MQTT Device API Reference,''
+  \url{https://thingsboard.io/docs/reference/mqtt-api/}, diakses 4 Desember 2026.
+\end{thebibliography}
+\end{document}
