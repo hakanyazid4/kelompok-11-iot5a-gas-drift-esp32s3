@@ -37,11 +37,7 @@ berikutnya; sementara itu seluruh angka dan penjelasannya tercantum di `dok/lapo
 - M5 sampai M8: telemetri sesuai kontrak, OTA dengan rollback, mode live, integrasi.
 - Model hanya garis dasar regresi logistik; belum ada model yang lebih tahan drift.
 
-## 6. Pernyataan [PERLU VERIFIKASI]
-- Satuan fitur dan pemetaan kelas ke gas pada kartu data D2.
-- Frekuensi CPU saat pengukuran waktu inferensi.
-
-## 7. Kredensial
+## 6. Kredensial
 Repositori ini tidak memuat kredensial, token, maupun kunci privat.
 Token ThingsBoard dan kredensial WiFi pernah tertulis di kode firmware lokal selama
 pengembangan, tidak pernah dipublikasikan, dan dianggap bocor. Penggantiannya belum
