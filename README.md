@@ -10,21 +10,26 @@ Pasangan 5C: kelompok 11.
 > ditambahkan pada pembaruan berikutnya.
 
 ## 1. Anggota dan pembagian kerja
-- Satria Mulyawiradija Ramadhan (NRP 2042241084): [ISI]
-- Hakan Maulana Yazid Zidane (NRP 2042241008): [ISI]
+- Satria Mulyawiradija Ramadhan (NRP 2042241084)
+- Hakan Maulana Yazid Zidane (NRP 2042241008)
+
+Kedua anggota mengerjakan proyek ini secara bersama pada seluruh tahap: penyiapan dan
+verifikasi data, model garis dasar, kuantisasi int8, pengujian pada papan ESP32-S3,
+serta penyusunan laporan. Setiap hasil ditinjau oleh kedua anggota.
 
 ## 2. Perintah tunggal
 Kompilasi laporan: unggah `dok/` ke Overleaf lalu Recompile, atau dari `dok/`:
 `latexmk -pdf laporan.tex`
 
 ## 3. Versi
-Python, pustaka, Rust, ESP-IDF v5.4.2, gnuplot, dan TeX: daftar versi lengkap akan
-dicantumkan bersama kode pada pembaruan berikutnya. [ISI]
+- Platform papan: ESP-IDF v5.4.2 (ESP32-S3), bahasa Rust.
+- Pengolahan data dan model: Python; laporan: LaTeX (pdfLaTeX).
+- Daftar versi pustaka lengkap dicantumkan bersama kode pada pembaruan berikutnya.
 
 ## 4. Peta berkas ke angka di laporan
-Angka laporan berasal dari berkas di folder `hasil/` (jumlah baris, baseline, kuantisasi,
-uji acuan papan, waktu inferensi). Folder tersebut akan ditambahkan pada pembaruan
-berikutnya. [ISI]
+Angka laporan (jumlah baris, baseline, kuantisasi, uji acuan papan, waktu inferensi)
+berasal dari berkas di folder `hasil/`. Folder tersebut akan ditambahkan pada pembaruan
+berikutnya; sementara itu seluruh angka dan penjelasannya tercantum di `dok/laporan.tex`.
 
 ## 5. Butir belum selesai (status: terbuka)
 - Penambahan kode, data pendukung (tanpa data mentah), dan berkas `hasil/` ke repositori.
