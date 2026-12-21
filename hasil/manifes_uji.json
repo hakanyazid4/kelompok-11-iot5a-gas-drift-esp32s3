@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "dataset": "D2",
+  "dataset_doi": "10.24432/C5MK6M",
+  "protokol": "leave-one-batch-out-maju",
+  "batch_latih": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "batch_uji": [
+    8,
+    9,
+    10
+  ],
+  "baris_uji": {
+    "batch8.dat": {
+      "dari_baris": 1,
+      "sampai_baris": 294,
+      "jumlah": 294
+    },
+    "batch9.dat": {
+      "dari_baris": 1,
+      "sampai_baris": 470,
+      "jumlah": 470
+    },
+    "batch10.dat": {
+      "dari_baris": 1,
+      "sampai_baris": 3600,
+      "jumlah": 3600
+    }
+  },
+  "jumlah_baris_latih": 9546,
+  "jumlah_baris_uji": 4364,
+  "seed": 20261217,
+  "dibekukan_pada": "2026-12-18T00:42:21Z",
+  "catatan": "Jumlah baris dihitung src/bekukan_manifes.py dari berkas di data/raw, bukan dari laman UCI. Nomor baris = urutan baris tak kosong dalam berkas, mulai dari 1."
+}

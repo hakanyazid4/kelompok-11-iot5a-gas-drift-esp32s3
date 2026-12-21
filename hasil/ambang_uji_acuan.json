@@ -1,0 +1,11 @@
+{
+  "dinyatakan_sebelum": "pengujian vektor acuan di papan dan pengukuran waktu inferensi",
+  "skema_kuantisasi": "int8 simetris, satu skala per lapis, aktivasi f32",
+  "selisih_logit_maks_vs_simulasi_int8": 0.001,
+  "beda_label_vs_simulasi_int8_maks": 0,
+  "jumlah_vektor_acuan_min": 100,
+  "anggaran_bobot_byte_maks": 4096,
+  "anggaran_penyangga_kerja_byte_maks": 1024,
+  "waktu_inferensi_p95_ms_maks": 5.0,
+  "catatan": "Anggaran dipilih sendiri dari lembar data ESP32-S3 (flash aplikasi 1,5 MB, SRAM 512 KB). Model yang melampauinya ditolak (gerbang G3)."
+}

@@ -1,0 +1,148 @@
+{
+  "batch1.dat": {
+    "baris_berkas": 445,
+    "terbaca": 445,
+    "dibuang": 0,
+    "kelas": {
+      "1": 90,
+      "2": 98,
+      "3": 83,
+      "4": 30,
+      "5": 70,
+      "6": 74
+    },
+    "fitur_hilang": 0
+  },
+  "batch2.dat": {
+    "baris_berkas": 1244,
+    "terbaca": 1244,
+    "dibuang": 0,
+    "kelas": {
+      "1": 164,
+      "2": 334,
+      "3": 100,
+      "4": 109,
+      "5": 532,
+      "6": 5
+    },
+    "fitur_hilang": 0
+  },
+  "batch3.dat": {
+    "baris_berkas": 1586,
+    "terbaca": 1586,
+    "dibuang": 0,
+    "kelas": {
+      "1": 365,
+      "2": 490,
+      "3": 216,
+      "4": 240,
+      "5": 275
+    },
+    "fitur_hilang": 0
+  },
+  "batch4.dat": {
+    "baris_berkas": 161,
+    "terbaca": 161,
+    "dibuang": 0,
+    "kelas": {
+      "1": 64,
+      "2": 43,
+      "3": 12,
+      "4": 30,
+      "5": 12
+    },
+    "fitur_hilang": 0
+  },
+  "batch5.dat": {
+    "baris_berkas": 197,
+    "terbaca": 197,
+    "dibuang": 0,
+    "kelas": {
+      "1": 28,
+      "2": 40,
+      "3": 20,
+      "4": 46,
+      "5": 63
+    },
+    "fitur_hilang": 0
+  },
+  "batch6.dat": {
+    "baris_berkas": 2300,
+    "terbaca": 2300,
+    "dibuang": 0,
+    "kelas": {
+      "1": 514,
+      "2": 574,
+      "3": 110,
+      "4": 29,
+      "5": 606,
+      "6": 467
+    },
+    "fitur_hilang": 0
+  },
+  "batch7.dat": {
+    "baris_berkas": 3613,
+    "terbaca": 3613,
+    "dibuang": 0,
+    "kelas": {
+      "1": 649,
+      "2": 662,
+      "3": 360,
+      "4": 744,
+      "5": 630,
+      "6": 568
+    },
+    "fitur_hilang": 0
+  },
+  "batch8.dat": {
+    "baris_berkas": 294,
+    "terbaca": 294,
+    "dibuang": 0,
+    "kelas": {
+      "1": 30,
+      "2": 30,
+      "3": 40,
+      "4": 33,
+      "5": 143,
+      "6": 18
+    },
+    "fitur_hilang": 0
+  },
+  "batch9.dat": {
+    "baris_berkas": 470,
+    "terbaca": 470,
+    "dibuang": 0,
+    "kelas": {
+      "1": 61,
+      "2": 55,
+      "3": 100,
+      "4": 75,
+      "5": 78,
+      "6": 101
+    },
+    "fitur_hilang": 0
+  },
+  "batch10.dat": {
+    "baris_berkas": 3600,
+    "terbaca": 3600,
+    "dibuang": 0,
+    "kelas": {
+      "1": 600,
+      "2": 600,
+      "3": 600,
+      "4": 600,
+      "5": 600,
+      "6": 600
+    },
+    "fitur_hilang": 0
+  },
+  "_total_terbaca": 13910,
+  "_kelas_total": {
+    "1": 2565,
+    "2": 2926,
+    "3": 1641,
+    "4": 1936,
+    "5": 3009,
+    "6": 1833
+  }
+}

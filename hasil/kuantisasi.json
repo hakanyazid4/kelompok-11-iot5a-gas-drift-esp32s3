@@ -1,0 +1,39 @@
+{
+  "skema": "int8 simetris, satu skala per lapis, aktivasi f32",
+  "sha256_model": "23097d6f10f74cbe16e8e4adf30dd930f66c92786919996e6378deafd5716f1d",
+  "sha256_ambang": "04eaed085fdcdbfa7bc95773c0c4ff38579ea12e0a9f8fa9158d84eab0e2fdbb",
+  "sha256_model_rs": "e0087008adcb8a1db3c58351264f97f259de71c1299420b3b70c3fb764ce3d6f",
+  "sha256_vektor_acuan_rs": "9b6007bb12f25e4a981f53518f55bf81745ccccf2abf98c6e2cedeb274c0172e",
+  "ukuran_bobot_byte": 1820,
+  "penyangga_kerja_byte": 536,
+  "jumlah_vektor_acuan": 120,
+  "kelas_paling_jarang_di_uji": 2,
+  "beda_label_f32_vs_int8sim_pada_vektor_acuan": 0,
+  "selisih_logit_maks_f32_vs_int8sim": 1.351854249731927,
+  "uji": {
+    "batch8": {
+      "n": 294,
+      "f32_macro_f1": 0.865807143669481,
+      "f32_balanced_acc": 0.8576987826987827,
+      "int8sim_macro_f1": 0.865807143669481,
+      "int8sim_balanced_acc": 0.8576987826987827,
+      "beda_label_f32_vs_int8sim": 0
+    },
+    "batch9": {
+      "n": 470,
+      "f32_macro_f1": 0.6101696721413506,
+      "f32_balanced_acc": 0.6659383813538983,
+      "int8sim_macro_f1": 0.6144130219906617,
+      "int8sim_balanced_acc": 0.6686706217910566,
+      "beda_label_f32_vs_int8sim": 1
+    },
+    "batch10": {
+      "n": 3600,
+      "f32_macro_f1": 0.610310272647057,
+      "f32_balanced_acc": 0.6172222222222222,
+      "int8sim_macro_f1": 0.6082608935262626,
+      "int8sim_balanced_acc": 0.6155555555555555,
+      "beda_label_f32_vs_int8sim": 36
+    }
+  }
+}

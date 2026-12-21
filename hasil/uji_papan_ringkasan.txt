@@ -1,0 +1,8 @@
+#MODEL_SHA256,23097d6f10f74cbe16e8e4adf30dd930f66c92786919996e6378deafd5716f1d
+jumlah vektor     : 120
+selisih logit maks: 0e0  (ambang 0.001) -> LULUS
+selisih logit rata: 0e0
+beda label        : 0  (ambang 0) -> LULUS
+waktu median (us) : 176
+waktu p95 (us)    : 196  (ambang 5.0 ms) -> LULUS
+waktu maks (us)   : 231   pengulangan: 1000

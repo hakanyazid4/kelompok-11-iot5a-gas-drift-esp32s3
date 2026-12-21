@@ -5,12 +5,13 @@
 \usepackage{amsmath,graphicx,booktabs,tabularx,longtable,array,enumitem,url}
 \usepackage[hidelinks]{hyperref}
 \emergencystretch=3em
+\graphicspath{{gbr/}}
 \renewcommand{\figurename}{Gambar}\renewcommand{\tablename}{Tabel}
 
 \title{Laporan Penugasan Teknologi IoT\\
   \large Kelas 5A -- Kelompok 11 -- Himpunan Data D2}
 \author{Satria Mulyawiradija Ramadhan \and Hakan Maulana Yazid Zidane}
-\date{20 Desember 2026}
+\date{21 Desember 2026}
 
 \begin{document}
 \maketitle
@@ -24,8 +25,10 @@ inferensi di ESP32-S3 berfirmware Rust. Pasangan Kelas 5C adalah kelompok 11.
 Yang sudah berjalan: data diunduh dan diverifikasi hash-nya, himpunan uji
 dibekukan sebelum penyetelan, garis dasar regresi logistik dilatih dan diuji
 per batch, model dikuantisasi ke int8 dan dijalankan di papan dengan keluaran
-sama dengan simulasi Python. Yang belum: telemetri sesuai kontrak, OTA beserta
-rollback, dan mode live. Status per milestone ada pada Tabel~\ref{tab:status}.
+sama dengan simulasi Python. Telemetri sesuai kontrak MQTT sudah diterbitkan
+dari papan dan diterima oleh broker lokal 5A serta broker 5C tanpa pelanggaran
+kontrak; dashboard 5C belum menampilkan data tersebut. Yang belum: OTA beserta
+rollback dan mode live. Status per milestone ada pada Tabel~\ref{tab:status}.
 Pekerjaan yang belum dijalankan dinyatakan sebagai status terbuka.
 
 \begin{table}[htbp]
@@ -36,13 +39,13 @@ Pekerjaan yang belum dijalankan dinyatakan sebagai status terbuka.
     Kode & Status & Catatan \\
     \midrule
     M1 & SELESAI & Data, hash, dan kartu data D2 \\
-    M2 & BELUM & Kontrak MQTT baru berupa usulan; belum dibekukan bersama 5C \\
+    M2 & SEBAGIAN & Kontrak v1.1 dipakai kedua sisi; persetujuan 5C tercatat atas keterangan 5A, konfirmasi tertulis 5C belum ada \\
     M3 & SELESAI & Hanya garis dasar regresi logistik; model pembanding belum dicoba \\
     M4 & SELESAI & Inferensi int8 di papan; uji acuan dan waktu inferensi \\
-    M5 & BELUM & Telemetri sesuai kontrak belum dijalankan \\
+    M5 & SEBAGIAN & Telemetri inferensi dan status berjalan dan berbukti; uji T-MQTT lengkap, event/alarm, dan raw belum dijalankan \\
     M6 & BELUM & OTA beserta rollback belum diuji \\
     M7 & BELUM & Mode live belum dijalankan \\
-    M8 & BELUM & Integrasi dan pertahanan teknis \\
+    M8 & SEBAGIAN & Pesan papan diterima broker 5C; dashboard 5C belum menampilkan data \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -122,9 +125,17 @@ dibangkitkan oleh \texttt{tools/ekspor\_bobot.py} (hash model: awal
 Modul inferensi tidak memanggil modul jaringan; pengujiannya berjalan sebagai
 biner terpisah (\texttt{src/bin/uji\_acuan.rs}).
 
-Platform telemetri: bila 5C memakai ThingsBoard, susunan topiknya sudah
-baku~\cite{thingsboard}; kontrak MQTT~\cite{mqtt5} diterapkan sebagai struktur
-muatan dan pemetaan topiknya dicatat pada lampiran. Bagian ini belum dijalankan.
+\subsection{Telemetri MQTT}
+Telemetri mengikuti kontrak MQTT v1.1 (\texttt{kontrak/kontrak\_mqtt\_v1.1\_usulan.md})
+yang dirujuk ke MQTT~\cite{mqtt5}. Pola topik \texttt{iot5/\{tenant\}/\{device\_id\}/\ldots}
+memakai tenant \texttt{d2} dan perangkat \texttt{g11-b01}; tenant ditetapkan sendiri
+karena panduan tidak menetapkan nilainya. Papan menerbitkan hasil inferensi tiap
+detik (QoS~1) dengan mode \emph{replay}, yaitu vektor acuan D2 diputar ulang lewat
+model int8 di papan, serta kesehatan perangkat tiap menit dan status
+\texttt{state/online} berpesan wasiat (retained). Broker adalah Mosquitto milik 5C
+tanpa autentikasi dan tanpa TLS pada jaringan lokal; kredensial, bila kelak
+diperlukan, hanya lewat variabel lingkungan saat build. Karena platform 5C
+mungkin memakai ThingsBoard~\cite{thingsboard}, pemetaan topiknya dicatat tersendiri.
 
 \section{Hasil}
 \subsection{Garis dasar regresi logistik per batch}
@@ -149,13 +160,20 @@ batchnya tidak sebanding dengan jarak waktunya.
   \end{tabular}
 \end{table}
 
-Gambar skor per lipatan tersedia pada \texttt{dok/gbr/skor\_per\_lipatan.pdf} di
-repositori kode; nilainya sama dengan Tabel~\ref{tab:baseline}. Skor turun dari
+Gambar~\ref{fig:skor} menampilkan nilai yang sama dengan Tabel~\ref{tab:baseline}.
+Skor turun dari
 0,8658 pada B8 menjadi 0,6102 pada B9 dan 0,6103 pada B10 (macro-F1). Dengan
 tiga titik dan satu kali jalan, yang dapat dinyatakan hanyalah penurunan tajam
 setelah jarak satu batch; laporan ini tidak menyimpulkan laju penurunan. Nilai
 $C$ terpilih berada di tepi atas grid, dan selisih skor validasi dalam antar-$C$
 kecil (Tabel~\ref{tab:dalam}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.75\linewidth]{gbr01_skor_uji_per_batch}
+  \caption{macro-F1 dan akurasi seimbang garis dasar pada B8, B9, dan B10.
+    Sumber: \texttt{hasil/skor\_per\_lipatan.csv}. Satu kali jalan.}\label{fig:skor}
+\end{figure}
 
 \begin{table}[htbp]
   \centering
@@ -172,6 +190,30 @@ kecil (Tabel~\ref{tab:dalam}).
     \bottomrule
   \end{tabular}
 \end{table}
+
+Matriks kerancuan (Gambar~\ref{fig:cm8}--\ref{fig:cm10}) menunjukkan sumber
+penurunan. Kelas pada sumbu dinomori 1--6 menurut urutan berkas data; pemetaan
+nomor ke nama gas belum diverifikasi [PERLU VERIFIKASI]. Pada B9, 100 dari 101
+instans kelas 6 diprediksi sebagai kelas 4, dan 51 dari 61 instans kelas 1 juga
+jatuh ke kelas 4. Pada B10, 418 instans kelas 3 dan 383 instans kelas 4
+diprediksi sebagai kelas 1.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.55\linewidth]{gbr04_matriks_kerancuan_B8}
+  \caption{Matriks kerancuan garis dasar pada B8 ($n=294$); warna menurut
+    proporsi baris.}\label{fig:cm8}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.55\linewidth]{gbr05_matriks_kerancuan_B9}
+  \caption{Matriks kerancuan garis dasar pada B9 ($n=470$).}\label{fig:cm9}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.55\linewidth]{gbr06_matriks_kerancuan_B10}
+  \caption{Matriks kerancuan garis dasar pada B10 ($n=3600$).}\label{fig:cm10}
+\end{figure}
 
 \subsection{Dampak kuantisasi dan inferensi di papan}
 Tabel~\ref{tab:kuantisasi} mengikuti format Tabel~7.2 panduan. Kolom papan hanya
@@ -205,10 +247,77 @@ nilai bawaan ESP-IDF untuk ESP32-S3 karena \texttt{sdkconfig.defaults} tidak
 mengubahnya; nilai ini belum dibaca dari \texttt{sdkconfig} hasil build
 [PERLU VERIFIKASI].
 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.7\linewidth]{gbr07_kuantisasi_int8_vs_float32}
+  \caption{macro-F1 float32 dibanding simulasi int8 pada B8--B10, beserta
+    jumlah label yang berubah. Sumber: \texttt{hasil/kuantisasi.json}.}\label{fig:kuant}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.7\linewidth]{gbr08_pemakaian_memori_model}
+  \caption{Pemakaian memori model terhadap anggaran.}\label{fig:memori}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.7\linewidth]{gbr09_histogram_waktu_inferensi_papan}
+  \caption{Sebaran waktu inferensi di papan pada uji acuan (1000 pengulangan,
+    tanpa WiFi dan MQTT). Sumber: \texttt{hasil/waktu\_inferensi.csv}.}\label{fig:waktu}
+\end{figure}
+
+\subsection{Telemetri MQTT dari papan}
+Dua pengambilan bukti tersimpan. Pertama, uji pada broker lokal 5A: 15 pesan
+(14 inferensi dan 1 status), 0 pelanggaran kontrak, ukuran maksimum 512 byte,
+tanpa \texttt{msg\_id} ganda (\texttt{hasil/uji\_telemetri\_m5.txt}). Kedua,
+pengambilan dari broker 5C pada 21 Desember 2026 pukul 10.21 WIB: 20 pesan
+yang terdiri atas 17 inferensi, 1 status online, dan 2 pesan wasiat sisa sesi
+sebelumnya; \texttt{msg\_id} berurutan dari 1 sampai 18 tanpa duplikat, 0
+pelanggaran kontrak, ukuran maksimum 505 byte, dan hash model sama pada semua
+pesan (\texttt{hasil/bukti\_5A\_telemetri\_broker5C.txt}).
+
+Latensi inferensi saat telemetri berjalan sekitar 320--324~$\mu$s (dua pesan
+pertama 492--505~$\mu$s), lebih besar daripada median 176~$\mu$s pada uji
+acuan. Kedua angka diukur pada kondisi berbeda (WiFi dan MQTT aktif lawan
+berhenti) sehingga tidak dibandingkan sebagai perbaikan atau penurunan.
+Gambar~\ref{fig:tellat}--\ref{fig:telskor} dibuat dari uji broker lokal 5A
+(14 pesan inferensi, vektor acuan diputar ulang).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.7\linewidth]{gbr10_latensi_inferensi_telemetri}
+  \caption{Latensi inferensi per pesan saat telemetri berjalan (broker lokal 5A).}\label{fig:tellat}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.7\linewidth]{gbr11_sebaran_label_telemetri}
+  \caption{Jumlah pesan menurut label prediksi (replay vektor acuan; bukan
+    sebaran data uji).}\label{fig:tellabel}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.7\linewidth]{gbr12_skor_keyakinan_telemetri}
+  \caption{Skor tertinggi model pada tiap pesan telemetri.}\label{fig:telskor}
+\end{figure}
+
+Catatan kekurangan yang ditemukan dari bukti: pada firmware yang diuji, medan
+\texttt{ts\_sync} bernilai \texttt{false} pada 16 dari 17 pesan inferensi
+walaupun \texttt{ts} sudah benar, dan pesan status pertama membawa waktu 1970.
+Kedua hal itu diperbaiki pada firmware 0.5.1-m5 (jam dianggap sinkron setelah
+SNTP selesai atau jam sistem melewati 2024, dan pesan online menunggu jam);
+perbaikan itu belum diuji pada papan pada saat laporan ini ditulis. Medan
+\texttt{rssi\_dbm} dan \texttt{reset\_reason} pada pesan kesehatan juga semula
+bernilai tetap dan kini diisi dari pembacaan sebenarnya, belum diuji.
+
+Dashboard 5C belum menampilkan data tersebut pada 21 Desember 2026 pukul 10.29
+(kartu perangkat dan inferensi kosong, layanan inferensi tercatat tidak
+tersambung). Penyebabnya belum dipastikan; integrasi tampilan karena itu
+berstatus sebagian.
+
 \section{Pengujian dan Bukti}
 Tabel~\ref{tab:uji} adalah bagian matriks pengujian Kelas 5A yang sudah
 berbukti. Status dihitung oleh \texttt{tools/bangkit\_nilai.py} dari berkas bukti
-pada 18 Desember 2026. Baris T-MQTT, T-OTA, T-RPL, dan T-LIV belum dijalankan.
+pada 18 Desember 2026. Baris T-MQTT lengkap, T-OTA, T-RPL, dan T-LIV belum dijalankan; bukti telemetri
+pada bagian sebelumnya belum dipetakan ke baris T-MQTT.
 
 \begin{longtable}{@{}lp{4.3cm}p{5.2cm}l@{}}
   \caption{Matriks pengujian Kelas 5A yang sudah berbukti.}\label{tab:uji}\\
@@ -247,13 +356,21 @@ pada 18 Desember 2026. Baris T-MQTT, T-OTA, T-RPL, dan T-LIV belum dijalankan.
     kecil; grid tidak diperluas setelah skor uji diketahui.
   \item Uji papan memakai 120 vektor dari himpunan uji untuk membuktikan
     kesetaraan Python dan papan, bukan untuk mengukur akurasi di papan.
-  \item Kontrak MQTT baru berupa usulan; telemetri sesuai kontrak, OTA dengan
-    rollback, dan mode live belum dijalankan (status terbuka).
+  \item Telemetri hanya mencakup \texttt{telemetry/inference}, \texttt{state/online},
+    dan \texttt{telemetry/health} (yang terakhir belum tampak pada bukti); topik
+    \texttt{telemetry/raw} dan \texttt{event/alarm} belum dijalankan. Mode papan
+    adalah \emph{replay}, bukan sensor sungguhan. Persetujuan 5C atas kontrak
+    tercatat atas keterangan 5A. OTA dengan rollback dan mode live belum
+    dikerjakan (status terbuka).
+  \item Perbaikan firmware 0.5.1-m5 (\texttt{ts\_sync}, waktu pesan status, pembacaan
+    RSSI dan alasan reset, sambung ulang WiFi) belum diuji di papan.
+  \item Alamat broker 5C berupa IP LAN sementara dan berubah mengikuti jaringan;
+    sambungan papan ke hotspot sempat terputus berulang kali sebelum penghemat
+    daya WiFi dimatikan.
   \item Frekuensi jam CPU pada pengukuran waktu diasumsikan bawaan ESP-IDF
     (160~MHz) dan belum diverifikasi dari \texttt{sdkconfig} hasil build.
-  \item Kode dan berkas bukti masih berada di laptop yang tidak dapat diakses
-    saat laporan ini ditulis; repositori GitHub baru berisi kerangka dan laporan
-    (status terbuka).
+  \item Repositori GitHub baru berisi kerangka dan laporan; kode, berkas hasil,
+    dan firmware belum diunggah (status terbuka).
   \item Pernyataan bertanda [PERLU VERIFIKASI]: arti dan satuan 128 fitur serta
     pemetaan nomor kelas ke nama gas pada kartu data D2; frekuensi jam CPU.
 \end{itemize}

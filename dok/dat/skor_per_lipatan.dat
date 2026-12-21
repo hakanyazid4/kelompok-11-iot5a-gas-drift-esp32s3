@@ -1,0 +1,4 @@
+batch_uji,jarak_batch,jarak_bulan_min,jarak_bulan_maks,n,macro_f1,balanced_acc
+8,1,1,2,294,0.865807,0.857699
+9,2,3,9,470,0.610170,0.665938
+10,3,15,15,3600,0.610310,0.617222
