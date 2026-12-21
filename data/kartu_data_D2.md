@@ -32,7 +32,8 @@ Sumber: hasil/jumlah_baris_D2.json
 - Konsentrasi (ppmv): nilai kedua pada awal baris; bukan masukan model P2.
 - Masukan: 128 fitur (indeks 1..128) = 16 sensor x 8 fitur per sensor.
 - Pengenal kelompok: nomor batch (dari nama berkas batch1..batch10).
-- Satuan dan arti tiap fitur: [PERLU VERIFIKASI dari laman UCI dan artikel Vergara 2012]
+- Arti tiap fitur (laman UCI): per sensor 8 fitur = ΔR, ΔR ternormalisasi, dan 6 fitur EMA (α = 0,001; 0,01; 0,1; bagian naik dan bagian turun respons), untuk sensor 1 sampai 16.
+- Satuan fitur: [PERLU VERIFIKASI dari laman UCI dan artikel Vergara 2012]
 
 ## K5. Distribusi kelas (seluruh batch)
 Sumber: hasil/jumlah_baris_D2.json
@@ -47,7 +48,7 @@ Sumber: hasil/jumlah_baris_D2.json
 | 6 | 1833 |
 
 Kelas paling jarang: kelas 3 (1641). Kelas terbanyak: kelas 5 (3009).
-Pemetaan nomor kelas ke nama gas: [PERLU VERIFIKASI dari laman UCI]
+Pemetaan nomor kelas ke nama gas (terverifikasi pada laman UCI dataset 270, diakses 21 Des 2026): 1 = etanol, 2 = etilena, 3 = amonia, 4 = asetaldehida, 5 = aseton, 6 = toluena. Kode di firmware dan skrip memakai indeks 0..5 (label UCI dikurangi 1).
 
 ## K6. Nilai hilang, di luar rentang, baris dibuang
 - Fitur hilang per baris (dari 128): 0 (semua batch).
