@@ -102,7 +102,7 @@ Pola topik: `iot5/{tenant}/{device_id}/{kategori}/{subtopik}`, dengan tenant `d2
 - Model hanya garis dasar; belum ada model yang lebih tahan drift.
 - Setiap angka kinerja berasal dari satu kali jalan.
 - Perbaikan firmware 0.5.1-m5 (`ts_sync`, waktu pesan status, RSSI, alasan reset, sambung ulang WiFi) belum diuji di papan.
-- Dua pernyataan masih `[PERLU VERIFIKASI]`: satuan fitur serta pemetaan nomor kelas ke nama gas, dan frekuensi CPU saat pengukuran waktu (diasumsikan 160 MHz).
+- Dua pernyataan masih `[PERLU VERIFIKASI]`: satuan fitur, dan frekuensi CPU saat pengukuran waktu (diasumsikan 160 MHz). Pemetaan kelas ke gas (1 etanol, 2 etilena, 3 amonia, 4 asetaldehida, 5 aseton, 6 toluena) sudah dicocokkan dengan laman UCI pada 21 Desember 2026.
 - Alamat broker 5C berupa IP LAN sementara.
 
 ## Kredensial
